@@ -1,0 +1,5 @@
+[
+  "tests/test_login.py::test_user_can_sign_in_and_reach_their_role_dashboard[chromium-admin-/admin-dashboard]",
+  "tests/test_login.py::test_user_can_sign_in_and_reach_their_role_dashboard[chromium-customer-/customer-dashboard]",
+  "tests/test_login.py::test_user_can_sign_in_and_reach_their_role_dashboard[chromium-provider-/provider-dashboard]"
+]
