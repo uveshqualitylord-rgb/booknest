@@ -1,32 +1,34 @@
 # BookNest Playwright QA Framework
 
-A small Python/pytest/Playwright framework for learning and automating the BookNest login journey for the admin, customer, and provider roles.
+A small Python/pytest/Playwright framework for learning and automating BookNest role journeys.
 
-## What the first test covers
+## Automated flows
 
-Each role is reported as a separate pytest case. The test opens the QA home page, follows the **Sign in** link, checks the sign-in page, submits that role's account, and checks the expected dashboard URL.
+### Login
 
-| Role | Expected dashboard |
-| --- | --- |
-| Admin | `/admin-dashboard` |
-| Customer | `/customer-dashboard` |
-| Provider | `/provider-dashboard` |
+The parametrized login test checks that admin, customer, and provider accounts reach their own dashboards.
+
+### Provider adds a service
+
+The provider service test signs in as the provider, opens **My services**, clicks **Add service**, enters a unique title, chooses the first category option, fills price, duration, and the description, then publishes. It checks that the new title appears in the service list.
+
+Each run creates a uniquely titled QA service. The current flow does not approve, book, or clean up that service.
 
 ## Framework map
 
 ```text
-config/settings.py       Environment URL and role credentials
-pages/login_page.py      Reusable sign-in screen interactions
-tests/test_login.py      QA scenario and expected outcomes
-pytest.ini               Pytest discovery settings
-requirements.txt         Python test dependencies
+config/settings.py                 Environment URL and role credentials
+pages/login_page.py                Sign-in screen interactions
+pages/provider_services_page.py    Provider service list and create form
+tests/test_login.py                Role login scenarios
+tests/test_provider_add_service.py Provider service creation scenario
 ```
 
-The test owns the scenario and its assertions. `LoginPage` owns only interactions with the login screen. This keeps the page object reusable while making each test's expected result visible.
+Page objects contain UI interactions. Tests contain the scenarios, test data, and expected results.
 
 ## Local setup
 
-From this directory, create and activate a virtual environment, then install the dependencies:
+From this directory, create and activate a virtual environment, then install dependencies:
 
 ```powershell
 py -m venv .venv
@@ -35,31 +37,35 @@ python -m pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
-Copy `.env.example` to `.env`, then add the account values for the three QA users. `.env` is ignored by Git.
+Copy `.env.example` to `.env` and add the QA account credentials. `.env` is ignored by Git.
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Set `BOOKNEST_BASE_URL` to the environment under test if it differs from the QA site. The default is `https://booknestqa.vercel.app`.
+Set `BOOKNEST_BASE_URL` if the environment under test differs from `https://booknestqa.vercel.app`.
+
+Run only the provider service flow:
+
+```powershell
+python -m pytest tests/test_provider_add_service.py
+```
 
 Run the login checks:
 
 ```powershell
-pytest
+python -m pytest tests/test_login.py
 ```
 
-Run only one role's case:
+To watch the provider flow in Chromium:
 
 ```powershell
-pytest -k admin
-pytest -k customer
-pytest -k provider
+python -m pytest tests/test_provider_add_service.py --headed --slowmo 500
 ```
 
 ## Notes
 
-- Do not commit `.env` or put account passwords in test code.
-- If credentials are missing, the corresponding test fails with the names of the missing environment variables.
-- These tests use the QA environment and real authentication. Use only the provided QA accounts.
-- The framework intentionally starts with Chromium and the login journey. Reporting, CI, additional browsers, and more page objects can be added as learning steps when needed.
+- Never commit `.env` or put account passwords in test code.
+- The category is selected by option order: index `0` means the first option in the dropdown.
+- These tests make changes in the QA environment. Each created service remains in the provider's list until it is manually paused or removed.
+
