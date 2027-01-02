@@ -72,3 +72,4 @@ python -m pytest tests/test_provider_add_service.py --headed --slowmo 500
 - Never commit `.env` or put account passwords in test code.
 - The category is selected by option order: index `0` means the first option in the dropdown.
 - These tests make changes in the QA environment. Each created service and unpaid booking remains until manually cleaned up.
+.
