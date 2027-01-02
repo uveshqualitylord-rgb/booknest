@@ -8,11 +8,13 @@ A small Python/pytest/Playwright framework for learning and automating BookNest 
 
 The parametrized login test checks that admin, customer, and provider accounts reach their own dashboards.
 
-### Provider adds a service
+### Provider creates a service, customer reaches Stripe Checkout
 
-The provider service test signs in as the provider, opens **My services**, clicks **Add service**, enters a unique title, chooses the first category option, fills price, duration, and the description, then publishes. It checks that the new title appears in the service list.
+The end-to-end test signs in as a provider, creates a uniquely titled service, and checks it appears in **My services**. A separate customer browser context signs in, opens **Book another service**, and opens the card with the matching title.
 
-Each run creates a uniquely titled QA service. The current flow does not approve, book, or clean up that service.
+The customer flow selects the first available date/time, opens **Confirm your appointment**, clicks **Pay $… & book**, and checks that the browser reaches Stripe Checkout. It stops there without entering payment details or submitting a payment.
+
+Each run creates a service and begins an unpaid booking that remains in the QA environment for cleanup.
 
 ## Framework map
 
@@ -20,8 +22,10 @@ Each run creates a uniquely titled QA service. The current flow does not approve
 config/settings.py                 Environment URL and role credentials
 pages/login_page.py                Sign-in screen interactions
 pages/provider_services_page.py    Provider service list and create form
-tests/test_login.py                Role login scenarios
-tests/test_provider_add_service.py Provider service creation scenario
+pages/customer_discovery_page.py   Customer discovery and service card
+pages/service_details_page.py      Date/time selection and checkout redirect
+ tests/test_login.py                Role login scenarios
+ tests/test_provider_add_service.py Provider-to-customer checkout redirect
 ```
 
 Page objects contain UI interactions. Tests contain the scenarios, test data, and expected results.
@@ -45,7 +49,7 @@ Copy-Item .env.example .env
 
 Set `BOOKNEST_BASE_URL` if the environment under test differs from `https://booknestqa.vercel.app`.
 
-Run only the provider service flow:
+Run the provider-to-Stripe redirect flow:
 
 ```powershell
 python -m pytest tests/test_provider_add_service.py
@@ -57,7 +61,7 @@ Run the login checks:
 python -m pytest tests/test_login.py
 ```
 
-To watch the provider flow in Chromium:
+To watch the provider-to-customer flow in Chromium:
 
 ```powershell
 python -m pytest tests/test_provider_add_service.py --headed --slowmo 500
@@ -67,5 +71,4 @@ python -m pytest tests/test_provider_add_service.py --headed --slowmo 500
 
 - Never commit `.env` or put account passwords in test code.
 - The category is selected by option order: index `0` means the first option in the dropdown.
-- These tests make changes in the QA environment. Each created service remains in the provider's list until it is manually paused or removed.
-
+- These tests make changes in the QA environment. Each created service and unpaid booking remains until manually cleaned up.

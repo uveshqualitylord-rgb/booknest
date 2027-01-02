@@ -1,35 +1,58 @@
 from uuid import uuid4
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 from config.settings import BASE_URL, credentials_for
+from pages.customer_discovery_page import CustomerDiscoveryPage
 from pages.login_page import LoginPage
 from pages.provider_services_page import ProviderServicesPage
+from pages.service_details_page import ServiceDetailsPage
 
 
-def test_provider_can_add_a_service(page: Page) -> None:
-    """A provider can publish a service with the first category and chosen details."""
-    account = credentials_for("provider")
-    login_page = LoginPage(page)
+def test_provider_service_reaches_stripe_checkout(
+    browser: Browser, page: Page
+) -> None:
+    """Create a service, select a customer slot, and reach Stripe Checkout."""
+    provider_account = credentials_for("provider")
+    provider_login = LoginPage(page)
 
     page.goto(BASE_URL)
-    login_page.open_from_home()
+    provider_login.open_from_home()
     expect(page).to_have_url(f"{BASE_URL}/sign-up-login-screen")
-    login_page.sign_in(account.email, account.password)
+    provider_login.sign_in(provider_account.email, provider_account.password)
     expect(page).to_have_url(f"{BASE_URL}/provider-dashboard")
 
     service_title = f"QA Service {uuid4().hex[:8]}"
-    service_price = 60
-    service_duration_minutes = 60
-    service_description = "A short description for this automated QA service."
-
     services_page = ProviderServicesPage(page)
     services_page.open()
     services_page.add_service(
         title=service_title,
-        price=service_price,
-        duration_minutes=service_duration_minutes,
-        description=service_description,
+        price=60,
+        duration_minutes=60,
+        description="A short description for this automated QA service.",
     )
-
     expect(page.get_by_text(service_title, exact=True)).to_be_visible()
+
+    customer_context = browser.new_context()
+    try:
+        customer_page = customer_context.new_page()
+        customer_account = credentials_for("customer")
+        customer_login = LoginPage(customer_page)
+
+        customer_page.goto(BASE_URL)
+        customer_login.open_from_home()
+        expect(customer_page).to_have_url(f"{BASE_URL}/sign-up-login-screen")
+        customer_login.sign_in(customer_account.email, customer_account.password)
+        expect(customer_page).to_have_url(f"{BASE_URL}/customer-dashboard")
+
+        discovery_page = CustomerDiscoveryPage(customer_page)
+        discovery_page.open_from_dashboard()
+        discovery_page.open_service(service_title)
+
+        service_details_page = ServiceDetailsPage(customer_page)
+        selected_date, selected_time = service_details_page.select_first_available_slot()
+        assert selected_date
+        assert selected_time
+        service_details_page.confirm_booking_and_open_stripe_checkout()
+    finally:
+        customer_context.close()
